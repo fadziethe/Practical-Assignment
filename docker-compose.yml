@@ -1,0 +1,38 @@
+# Wiremit transfers service - full stack (Task 4)
+# Start everything with:  docker compose up --build
+#
+# The db service loads schema.sql then seed.sql on first startup, so the API
+# comes up with sample data ready to query.
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wiremit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wiremit}
+      POSTGRES_DB: ${POSTGRES_DB:-wiremit}
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres runs *.sql in this folder in name order on first init.
+      - ./schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wiremit} -d ${POSTGRES_DB:-wiremit}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-wiremit}:${POSTGRES_PASSWORD:-wiremit}@db:5432/${POSTGRES_DB:-wiremit}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

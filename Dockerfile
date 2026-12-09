@@ -1,0 +1,20 @@
+# Wiremit transfers service - API image (Task 4)
+FROM python:3.12-slim
+
+# Keep Python output unbuffered and skip .pyc files in the container.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Install dependencies first so Docker caches this layer when only code changes.
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the application code.
+COPY app ./app
+
+EXPOSE 8000
+
+# Start the API. Database settings come from environment variables.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

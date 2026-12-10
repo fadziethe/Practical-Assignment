@@ -16,6 +16,12 @@ enforced in **both** the API and the database schema, and the API has an
 automated test for each endpoint and each error path. All five tasks are
 implemented and working.
 
+As a secondary focus (the **Web** option from the brief), there is also a small
+single-page web UI at <http://localhost:8000> that uses the API to create, view
+and cancel transfers. It is plain HTML/CSS/JavaScript with no build step, served
+by the API itself (same origin, so no CORS needed), and it is a nice way to see
+the service working end to end.
+
 ## Tech stack
 
 | Area      | Choice                                                        |
@@ -43,8 +49,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API is then available at <http://localhost:8000> and interactive docs at
-<http://localhost:8000/docs>.
+The web UI is then at <http://localhost:8000>, the interactive API docs at
+<http://localhost:8000/docs>, and the API is served from the same base URL.
 
 ```bash
 # Check it is up (and that it can reach the database)
@@ -89,10 +95,13 @@ Base URL: `http://localhost:8000`
 
 | Method | Path                            | Purpose                                              |
 |--------|---------------------------------|------------------------------------------------------|
+| GET    | `/`                             | The transfers web page (Web focus)                   |
 | GET    | `/health`                       | `{"status":"ok"}`; 503 if the database is unreachable |
 | POST   | `/transfers`                    | Create a transfer (201); 400 on invalid input        |
 | GET    | `/transfers/{id}`               | One transfer; 404 if not found                       |
 | PATCH  | `/transfers/{id}/cancel`        | Cancel a PENDING transfer; 409 if not PENDING        |
+| GET    | `/customers`                    | List customers (used by the web page)                |
+| GET    | `/customers/{id}/recipients`    | A customer's recipients; 404 if the customer is unknown |
 | GET    | `/customers/{id}/transfers`     | A customer's transfers, newest first; `?status=` filter |
 
 ### Create a transfer
@@ -196,7 +205,9 @@ psql postgresql://wiremit:wiremit@localhost:5432/wiremit -f queries.sql
 │   ├── repository.py    # all SQL (parameterised)
 │   ├── db.py            # connection pool
 │   ├── fees.py          # fee calculation (Task 2)
-│   └── config.py        # settings from environment variables
+│   ├── config.py        # settings from environment variables
+│   └── static/
+│       └── index.html   # web page: create + view transfers (Web focus)
 ├── tests/               # pytest suite (fees + API)
 ├── schema.sql           # tables + constraints (Task 1)
 ├── seed.sql             # sample data (Task 1)
@@ -226,7 +237,8 @@ psql postgresql://wiremit:wiremit@localhost:5432/wiremit -f queries.sql
 - Pagination on the customer transfers list.
 - Database migrations (e.g. Alembic) instead of a single `schema.sql`.
 - Structured logging and a request id on every response.
-- A small web page (or Flutter screen) to create and view transfers.
+- Build out the web page further (per-transfer detail view, inline validation,
+  and showing the recipient name on each row).
 
 ## Presenting (Task 5)
 
@@ -236,8 +248,9 @@ A short script for the call, all runnable from this README:
 2. Create a transfer (`POST /transfers`), then show it with `GET /transfers/{id}`.
 3. Try an invalid one (`amount: 5`) → 400 with a clear message.
 4. Cancel a PENDING transfer → 200; cancel again → 409.
-5. Run the three queries in `queries.sql` and walk through the results.
-6. Decision I'm proud of: the composite foreign key that makes a bad
+5. Open <http://localhost:8000> and do the same from the web page.
+6. Run the three queries in `queries.sql` and walk through the results.
+7. Decision I'm proud of: the composite foreign key that makes a bad
    recipient/customer pairing impossible at the database level.
    Improvement with more time: the full pay/settlement flow with idempotency.
 

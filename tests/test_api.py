@@ -147,3 +147,37 @@ def test_list_customer_transfers_invalid_status_is_400(client):
 def test_list_unknown_customer_is_404(client):
     response = client.get("/customers/9999/transfers")
     assert response.status_code == 404
+
+
+# --- Endpoints that back the web UI ---------------------------------------
+
+
+def test_list_customers(client):
+    response = client.get("/customers")
+    assert response.status_code == 200
+    rows = response.json()
+    # Seed data has 4 customers.
+    assert len(rows) == 4
+    assert {"id", "name", "email"} <= set(rows[0].keys())
+    assert rows[0]["id"] == 1
+
+
+def test_list_recipients_for_customer(client):
+    # Customer 1 owns recipients 1 and 2 in the seed data.
+    response = client.get("/customers/1/recipients")
+    assert response.status_code == 200
+    rows = response.json()
+    assert [r["id"] for r in rows] == [1, 2]
+    assert all(r["customerId"] == 1 for r in rows)
+
+
+def test_list_recipients_unknown_customer_is_404(client):
+    response = client.get("/customers/9999/recipients")
+    assert response.status_code == 404
+
+
+def test_web_page_served_at_root(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Wiremit" in response.text

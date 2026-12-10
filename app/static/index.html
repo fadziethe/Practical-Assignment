@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wiremit · Transfers</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #0d9488;
+      --brand-dark: #0f766e;
+      --danger: #dc2626;
+      --pending: #b45309;
+      --pending-bg: #fef3c7;
+      --paid: #15803d;
+      --paid-bg: #dcfce7;
+      --failed: #b91c1c;
+      --failed-bg: #fee2e2;
+      --cancelled: #475569;
+      --cancelled-bg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #0f172a 0 220px, #f1f5f9 220px 100%);
+      min-height: 100vh;
+    }
+    header {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 20px 0;
+      color: #fff;
+    }
+    header .brand { display: flex; align-items: center; gap: 10px; }
+    header .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--brand); box-shadow: 0 0 0 4px rgba(13,148,136,.25);
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+    header p { margin: 6px 0 22px; color: #94a3b8; font-size: 14px; }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px 48px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 760px) {
+      main { grid-template-columns: 340px 1fr; align-items: start; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 25px -15px rgba(15,23,42,.35);
+    }
+    .card h2 { margin: 0 0 16px; font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+    select, input {
+      width: 100%; padding: 10px 12px; font-size: 15px;
+      border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink);
+    }
+    select:focus, input:focus { outline: 2px solid var(--brand); border-color: var(--brand); }
+    .field { margin-bottom: 14px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    button {
+      cursor: pointer; border: none; border-radius: 9px; font-size: 15px; font-weight: 600;
+      padding: 11px 16px; background: var(--brand); color: #fff; width: 100%;
+    }
+    button:hover { background: var(--brand-dark); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .toolbar { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+    .toolbar .field { margin: 0; flex: 1; }
+    .msg { margin-top: 14px; padding: 11px 13px; border-radius: 9px; font-size: 14px; display: none; }
+    .msg.show { display: block; }
+    .msg.ok { background: var(--paid-bg); color: var(--paid); }
+    .msg.err { background: var(--failed-bg); color: var(--failed); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    }
+    .badge.PENDING { background: var(--pending-bg); color: var(--pending); }
+    .badge.PAID { background: var(--paid-bg); color: var(--paid); }
+    .badge.FAILED { background: var(--failed-bg); color: var(--failed); }
+    .badge.CANCELLED { background: var(--cancelled-bg); color: var(--cancelled); }
+    .link-btn {
+      width: auto; background: none; color: var(--danger); padding: 4px 8px;
+      border: 1px solid var(--danger); font-size: 12px; border-radius: 7px;
+    }
+    .link-btn:hover { background: var(--danger); color: #fff; }
+    .empty { color: var(--muted); font-size: 14px; padding: 18px 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span><h1>Wiremit</h1></div>
+    <p>Transfers service &mdash; create and view USD transfers</p>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Create a transfer">
+      <h2>New transfer</h2>
+      <div class="field">
+        <label for="customer">Customer</label>
+        <select id="customer"></select>
+      </div>
+      <div class="field">
+        <label for="recipient">Recipient</label>
+        <select id="recipient"></select>
+      </div>
+      <div class="field">
+        <label for="amount">Amount (USD)</label>
+        <input id="amount" type="number" min="10" max="1000" step="0.01" placeholder="e.g. 250.00" />
+        <div class="hint">Between 10 and 1000. Fee is 3%, minimum $2.00.</div>
+      </div>
+      <button id="send">Send transfer</button>
+      <div id="formMsg" class="msg" role="status"></div>
+    </section>
+
+    <section class="card" aria-label="Transfer history">
+      <h2>Transfers</h2>
+      <div class="toolbar">
+        <div class="field">
+          <label for="statusFilter">Filter by status</label>
+          <select id="statusFilter">
+            <option value="">All</option>
+            <option value="PENDING">Pending</option>
+            <option value="PAID">Paid</option>
+            <option value="FAILED">Failed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div id="tableWrap">
+        <div class="empty">Loading…</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const money = (v) => "$" + Number(v).toFixed(2);
+
+    async function api(path, options) {
+      const res = await fetch(path, options);
+      let body = null;
+      try { body = await res.json(); } catch (_) { /* no body */ }
+      if (!res.ok) {
+        const message = body && body.error ? body.error : `Request failed (${res.status})`;
+        throw new Error(message);
+      }
+      return body;
+    }
+
+    function showMsg(el, text, ok) {
+      el.textContent = text;
+      el.className = "msg show " + (ok ? "ok" : "err");
+    }
+    function hideMsg(el) { el.className = "msg"; }
+
+    async function loadCustomers() {
+      const customers = await api("/customers");
+      $("customer").innerHTML = customers
+        .map((c) => `<option value="${c.id}">${c.name}</option>`)
+        .join("");
+    }
+
+    async function loadRecipients() {
+      const customerId = $("customer").value;
+      const recipients = await api(`/customers/${customerId}/recipients`);
+      const sel = $("recipient");
+      if (recipients.length === 0) {
+        sel.innerHTML = `<option value="">No recipients for this customer</option>`;
+      } else {
+        sel.innerHTML = recipients
+          .map((r) => `<option value="${r.id}">${r.name}</option>`)
+          .join("");
+      }
+    }
+
+    function statusBadge(s) {
+      return `<span class="badge ${s}">${s}</span>`;
+    }
+
+    async function loadTransfers() {
+      const customerId = $("customer").value;
+      const status = $("statusFilter").value;
+      const query = status ? `?status=${status}` : "";
+      const rows = await api(`/customers/${customerId}/transfers${query}`);
+      const wrap = $("tableWrap");
+      if (rows.length === 0) {
+        wrap.innerHTML = `<div class="empty">No transfers yet.</div>`;
+        return;
+      }
+      const body = rows.map((t) => `
+        <tr>
+          <td>#${t.id}</td>
+          <td class="num">${money(t.amount)}</td>
+          <td class="num">${money(t.fee)}</td>
+          <td class="num">${money(t.total)}</td>
+          <td>${statusBadge(t.status)}</td>
+          <td>${new Date(t.createdAt).toLocaleString()}</td>
+          <td>${t.status === "PENDING"
+            ? `<button class="link-btn" data-cancel="${t.id}">Cancel</button>`
+            : ""}</td>
+        </tr>`).join("");
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Amount</th><th>Fee</th><th>Total</th><th>Status</th><th>Created</th><th></th></tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>`;
+      wrap.querySelectorAll("[data-cancel]").forEach((btn) => {
+        btn.addEventListener("click", () => cancelTransfer(btn.getAttribute("data-cancel")));
+      });
+    }
+
+    async function cancelTransfer(id) {
+      try {
+        await api(`/transfers/${id}/cancel`, { method: "PATCH" });
+        await loadTransfers();
+      } catch (e) {
+        showMsg($("formMsg"), e.message, false);
+      }
+    }
+
+    async function sendTransfer() {
+      hideMsg($("formMsg"));
+      const customerId = Number($("customer").value);
+      const recipientId = Number($("recipient").value);
+      const amount = $("amount").value;
+      if (!recipientId) { showMsg($("formMsg"), "Pick a recipient first.", false); return; }
+      const btn = $("send");
+      btn.disabled = true;
+      try {
+        const t = await api("/transfers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ customerId, recipientId, amount: Number(amount) }),
+        });
+        showMsg($("formMsg"),
+          `Transfer #${t.id} created · fee ${money(t.fee)} · total ${money(t.total)}`, true);
+        $("amount").value = "";
+        await loadTransfers();
+      } catch (e) {
+        showMsg($("formMsg"), e.message, false);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function onCustomerChange() {
+      hideMsg($("formMsg"));
+      await Promise.all([loadRecipients(), loadTransfers()]);
+    }
+
+    $("customer").addEventListener("change", onCustomerChange);
+    $("statusFilter").addEventListener("change", loadTransfers);
+    $("send").addEventListener("click", sendTransfer);
+
+    (async function init() {
+      try {
+        await loadCustomers();
+        await onCustomerChange();
+      } catch (e) {
+        $("tableWrap").innerHTML = `<div class="empty">Could not reach the API: ${e.message}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

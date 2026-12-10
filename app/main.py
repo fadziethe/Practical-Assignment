@@ -5,20 +5,28 @@ Endpoints:
     POST  /transfers
     GET   /transfers/{id}
     PATCH /transfers/{id}/cancel
+    GET   /customers
+    GET   /customers/{id}/recipients
     GET   /customers/{id}/transfers?status=
+
+A small web page (app/static/index.html) is served at / and uses these
+endpoints to create and view transfers (the optional Web focus - see README).
 """
 
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from . import repository
 from .db import close_pool, get_pool, open_pool
 from .fees import calculate_fee
 from .models import TransferCreate, TransferOut
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 AMOUNT_MIN = Decimal("10")
 AMOUNT_MAX = Decimal("1000")
@@ -64,6 +72,12 @@ async def handle_validation_error(request: Request, exc: RequestValidationError)
 def _to_out(row: dict) -> dict:
     """Serialise a transfer row to the camelCase API shape."""
     return TransferOut.model_validate(row).model_dump(by_alias=True, mode="json")
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    """Serve the transfers web page (the optional Web focus)."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")
@@ -135,6 +149,26 @@ def cancel_transfer(transfer_id: int):
             )
         row = repository.cancel_transfer(conn, transfer_id)
     return _to_out(row)
+
+
+@app.get("/customers")
+def list_customers():
+    """List customers, so the web UI can offer a valid choice."""
+    with get_pool().connection() as conn:
+        return repository.list_customers(conn)
+
+
+@app.get("/customers/{customer_id}/recipients")
+def list_recipients(customer_id: int):
+    """List a customer's recipients (camelCase on the wire)."""
+    with get_pool().connection() as conn:
+        if repository.get_customer(conn, customer_id) is None:
+            raise ApiError(404, f"customer {customer_id} not found")
+        rows = repository.list_recipients(conn, customer_id)
+    return [
+        {"id": r["id"], "customerId": r["customer_id"], "name": r["name"]}
+        for r in rows
+    ]
 
 
 @app.get("/customers/{customer_id}/transfers")

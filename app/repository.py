@@ -32,6 +32,22 @@ def get_recipient_for_customer(conn, recipient_id: int, customer_id: int):
     ).fetchone()
 
 
+def list_customers(conn):
+    """List all customers (used by the web UI to populate the picker)."""
+    return conn.execute(
+        "SELECT id, name, email FROM customers ORDER BY id"
+    ).fetchall()
+
+
+def list_recipients(conn, customer_id: int):
+    """List a customer's recipients, so the web UI can offer a valid choice."""
+    return conn.execute(
+        "SELECT id, customer_id, name FROM recipients "
+        "WHERE customer_id = %s ORDER BY id",
+        (customer_id,),
+    ).fetchall()
+
+
 def insert_transfer(
     conn,
     customer_id: int,

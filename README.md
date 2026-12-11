@@ -240,19 +240,6 @@ psql postgresql://wiremit:wiremit@localhost:5432/wiremit -f queries.sql
 - Build out the web page further (per-transfer detail view, inline validation,
   and showing the recipient name on each row).
 
-## Presenting (Task 5)
-
-A short script for the call, all runnable from this README:
-
-1. `docker compose up --build` → `curl /health` shows `ok`.
-2. Create a transfer (`POST /transfers`), then show it with `GET /transfers/{id}`.
-3. Try an invalid one (`amount: 5`) → 400 with a clear message.
-4. Cancel a PENDING transfer → 200; cancel again → 409.
-5. Open <http://localhost:8000> and do the same from the web page.
-6. Run the three queries in `queries.sql` and walk through the results.
-7. Decision I'm proud of: the composite foreign key that makes a bad
-   recipient/customer pairing impossible at the database level.
-   Improvement with more time: the full pay/settlement flow with idempotency.
 
 ---
 
